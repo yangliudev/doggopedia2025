@@ -82,8 +82,8 @@ describe("groupBreedsByLetter", () => {
 });
 
 describe("bundled breed data", () => {
-  it("contains 574 unique, trimmed, non-empty names", () => {
-    expect(breeds).toHaveLength(574);
+  it("contains 565 unique, trimmed, non-empty names", () => {
+    expect(breeds).toHaveLength(565);
     expect(new Set(breeds).size).toBe(breeds.length);
     for (const breed of breeds) {
       expect(breed).toBe(breed.trim());

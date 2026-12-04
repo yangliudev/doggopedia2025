@@ -7,8 +7,8 @@ export interface Carousel {
 }
 
 /** Index state for a carousel of `length` items that wraps at both ends. */
-export function useCarousel(length: number): Carousel {
-  const [index, setIndex] = useState(0);
+export function useCarousel(length: number, initialIndex = 0): Carousel {
+  const [index, setIndex] = useState(initialIndex);
 
   const next = useCallback(() => {
     setIndex((current) => (length > 0 ? (current + 1) % length : 0));

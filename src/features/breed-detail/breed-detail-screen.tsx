@@ -8,10 +8,13 @@ import {
 } from "react-native";
 
 import { IconSymbol } from "@/components/ui/icon-symbol";
+import { Tag } from "@/components/ui/tag";
 import { ThemedText } from "@/components/ui/themed-text";
+import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
 import { BreedHeroImage } from "./components/breed-hero-image";
+import { BreedTraitsCard } from "./components/breed-traits-card";
 import { FavoriteButton } from "./components/favorite-button";
 import { useBreedDetailViewModel } from "./use-breed-detail-view-model";
 
@@ -22,7 +25,9 @@ export default function BreedDetailScreen() {
   const { colors } = useTheme();
   const {
     isLoading,
-    description,
+    isExtinct,
+    traits,
+    paragraphs,
     imageUrl,
     isFavorite,
     toggleFavorite,
@@ -31,108 +36,119 @@ export default function BreedDetailScreen() {
 
   return (
     <ScrollView
-      style={[styles.scrollView, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.scrollContent}
     >
       <BreedHeroImage imageUrl={imageUrl} isLoading={isLoading} />
 
-      {isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.tint} />
-          <ThemedText style={styles.loadingText}>
-            Fetching information about {breedName}...
+      <View style={styles.content}>
+        <View style={styles.titleRow}>
+          <ThemedText type="title" style={styles.title}>
+            {breedName}
           </ThemedText>
+          <FavoriteButton isFavorite={isFavorite} onPress={toggleFavorite} />
         </View>
-      ) : (
-        <>
-          <View style={styles.titleRow}>
-            <ThemedText type="title" style={styles.title}>
-              {breedName}
+
+        {isExtinct && <Tag label="Extinct breed" style={styles.tag} />}
+
+        {traits && <BreedTraitsCard traits={traits} />}
+
+        <ThemedText type="subtitle" style={styles.sectionTitle}>
+          About
+        </ThemedText>
+
+        {isLoading ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color={colors.accent} />
+            <ThemedText tone="muted">
+              Fetching information about {breedName}...
             </ThemedText>
-            <FavoriteButton isFavorite={isFavorite} onPress={toggleFavorite} />
           </View>
+        ) : (
+          <>
+            <View style={styles.description}>
+              {paragraphs.map((paragraph, index) => (
+                <ThemedText key={index} style={styles.paragraph}>
+                  {paragraph}
+                </ThemedText>
+              ))}
+            </View>
 
-          <ThemedText style={styles.description}>{description}</ThemedText>
-
-          <TouchableOpacity
-            style={[
-              styles.wikiButton,
-              { backgroundColor: colors.tint, shadowColor: colors.tint },
-            ]}
-            onPress={openWikipedia}
-            activeOpacity={0.8}
-            accessibilityRole="link"
-          >
-            <ThemedText
-              style={[styles.wikiButtonText, { color: colors.onTint }]}
+            <TouchableOpacity
+              style={[styles.wikiButton, { backgroundColor: colors.accent }]}
+              onPress={openWikipedia}
+              activeOpacity={0.8}
+              accessibilityRole="link"
             >
-              Read full article on Wikipedia
+              <ThemedText type="defaultSemiBold" tone="onAccent">
+                Read full article on Wikipedia
+              </ThemedText>
+              <IconSymbol
+                name="arrow.up.right.square"
+                size={20}
+                color={colors.onAccent}
+              />
+            </TouchableOpacity>
+
+            <ThemedText type="caption" tone="muted" style={styles.credit}>
+              Text from Wikipedia, available under CC BY-SA 4.0.
             </ThemedText>
-            <IconSymbol
-              name="arrow.up.right.square"
-              size={20}
-              color={colors.onTint}
-            />
-          </TouchableOpacity>
-        </>
-      )}
+          </>
+        )}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
+  scrollContent: {
+    paddingBottom: Spacing.xxl,
   },
   content: {
-    padding: 20,
+    padding: Spacing.xl,
+    paddingTop: Spacing.lg,
   },
   titleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginVertical: 8,
+    marginBottom: Spacing.md,
   },
   title: {
-    fontSize: 28,
-    fontWeight: "700",
-    textTransform: "capitalize",
     flex: 1,
+    textTransform: "capitalize",
   },
-  loadingContainer: {
-    justifyContent: "center",
+  tag: {
+    alignSelf: "flex-start",
+    marginBottom: Spacing.lg,
+  },
+  sectionTitle: {
+    marginBottom: Spacing.sm,
+  },
+  loading: {
+    flexDirection: "row",
     alignItems: "center",
-    padding: 40,
-    minHeight: 200,
-  },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-    opacity: 0.7,
+    gap: Spacing.md,
+    paddingVertical: Spacing.lg,
   },
   description: {
+    gap: Spacing.md,
+    marginBottom: Spacing.xl,
+  },
+  paragraph: {
     lineHeight: 26,
-    fontSize: 16,
-    marginBottom: 30,
-    letterSpacing: 0.3,
   },
   wikiButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    marginTop: 10,
-    marginBottom: 30,
-    gap: 10,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
+    gap: Spacing.sm,
+    minHeight: 50,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.md,
   },
-  wikiButtonText: {
-    fontWeight: "700",
-    fontSize: 16,
+  credit: {
+    textAlign: "center",
+    marginTop: Spacing.md,
   },
 });

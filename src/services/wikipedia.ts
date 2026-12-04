@@ -1,5 +1,5 @@
 /**
- * Client for the Wikipedia (MediaWiki) API.
+ * Client for the Wikipedia (MediaWiki) API and Wikimedia images.
  *
  * One request per breed returns both the plain-text intro and the lead image.
  * Results are cached in memory for the app session, so revisiting a breed or
@@ -9,9 +9,6 @@
 
 const WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php";
 const WIKIPEDIA_ARTICLE_URL = "https://en.wikipedia.org/wiki/";
-const COMMONS_FILE_PATH_URL =
-  "https://commons.wikimedia.org/wiki/Special:FilePath/";
-const IMAGE_PROXY_URL = "https://wsrv.nl/";
 const USER_AGENT = "Doggopedia/1.0 (educational project)";
 const THUMBNAIL_SIZE = 500;
 
@@ -22,11 +19,6 @@ export interface BreedSummary {
   extract: string;
   /** Wikimedia URL of the article's lead image, if any. */
   thumbnailUrl: string | null;
-}
-
-export interface ImageSize {
-  width: number;
-  height: number;
 }
 
 interface WikipediaPage {
@@ -108,42 +100,33 @@ export function clearBreedSummaryCache(): void {
 }
 
 /**
- * Extracts the Commons file name from an `upload.wikimedia.org` URL, e.g.
- * `.../commons/thumb/a/ab/Foo.jpg/500px-Foo.jpg` → `Foo.jpg`.
+ * Widths Wikimedia pre-renders thumbnails at. It refuses other widths, so
+ * image URLs must use one of these.
  */
-function getCommonsFileName(imageUrl: string): string | null {
-  const thumbnail = imageUrl.match(/\/thumb\/[^/]+\/[^/]+\/([^/]+)\/[^/]+$/);
-  if (thumbnail) {
-    return thumbnail[1];
-  }
+export const THUMBNAIL_WIDTHS = [120, 250, 330, 500] as const;
 
-  const original = imageUrl.match(/upload\.wikimedia\.org\/.+\/([^/]+)$/);
-  return original ? original[1] : null;
+/**
+ * Resizes a Wikimedia thumbnail URL to the smallest standard width that is at
+ * least `minWidth` pixels (500 at most), and drops tracking parameters.
+ * Full-size images, which have no width in their URL, are left as they are.
+ */
+export function sizeThumbnailUrl(url: string, minWidth: number): string {
+  const [base] = url.split("?");
+  if (!base.includes("/thumb/")) {
+    return base;
+  }
+  const width =
+    THUMBNAIL_WIDTHS.find((step) => step >= minWidth) ??
+    THUMBNAIL_WIDTHS[THUMBNAIL_WIDTHS.length - 1];
+  return base.replace(/\/\d+px-([^/]+)$/, `/${width}px-$1`);
 }
 
 /**
- * Returns a URL for the image through the wsrv.nl proxy, which resizes and
- * converts it to WebP. Wikimedia blocks many app hotlink requests, so the
- * proxy also makes images load reliably. Non-Wikimedia URLs are returned
- * unchanged.
+ * `expo-image` source for a Wikimedia image. Wikimedia refuses image requests
+ * from generic HTTP-library user agents, so every request names the app.
  */
-export function toProxiedImageUrl(
-  imageUrl: string,
-  { width, height }: ImageSize,
-): string {
-  const fileName = getCommonsFileName(imageUrl);
-  if (!fileName) {
-    return imageUrl;
-  }
-
-  const params = new URLSearchParams({
-    url: `${COMMONS_FILE_PATH_URL}${fileName}`,
-    w: String(width),
-    h: String(height),
-    fit: "cover",
-    output: "webp",
-  });
-  return `${IMAGE_PROXY_URL}?${params.toString()}`;
+export function wikimediaImageSource(uri: string) {
+  return { uri, headers: { "User-Agent": USER_AGENT } };
 }
 
 export function getWikipediaArticleUrl(title: string): string {

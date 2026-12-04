@@ -3,7 +3,8 @@ import {
   clearBreedSummaryCache,
   fetchBreedSummary,
   getWikipediaArticleUrl,
-  toProxiedImageUrl,
+  sizeThumbnailUrl,
+  wikimediaImageSource,
 } from "./wikipedia";
 
 const mockFetch = jest.fn();
@@ -18,7 +19,7 @@ function pageResponse(page: Record<string, unknown>) {
 
 beforeEach(() => {
   mockFetch.mockReset();
-  global.fetch = mockFetch as unknown as typeof fetch;
+  globalThis.fetch = mockFetch as unknown as typeof fetch;
   clearBreedSummaryCache();
 });
 
@@ -136,57 +137,41 @@ describe("fetchBreedSummary", () => {
   });
 });
 
-describe("toProxiedImageUrl", () => {
-  const size = { width: 300, height: 200 };
+describe("sizeThumbnailUrl", () => {
+  const thumbnail =
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Kelpie.jpg/330px-Kelpie.jpg?utm_source=en.wikipedia.org";
 
-  it("rewrites a Wikimedia thumbnail to the resizing proxy", () => {
-    const url = new URL(
-      toProxiedImageUrl(
-        "https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Beagle_600.jpg/500px-Beagle_600.jpg",
-        size,
-      ),
+  it("picks the smallest standard width that is wide enough", () => {
+    expect(sizeThumbnailUrl(thumbnail, 100)).toBe(
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Kelpie.jpg/120px-Kelpie.jpg",
     );
-
-    expect(url.origin).toBe("https://wsrv.nl");
-    expect(url.searchParams.get("url")).toBe(
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Beagle_600.jpg",
-    );
-    expect(url.searchParams.get("w")).toBe("300");
-    expect(url.searchParams.get("h")).toBe("200");
-    expect(url.searchParams.get("fit")).toBe("cover");
-    expect(url.searchParams.get("output")).toBe("webp");
-  });
-
-  it("keeps percent-encoded file names intact", () => {
-    const url = new URL(
-      toProxiedImageUrl(
-        "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Bichon_Fris%C3%A9.jpg/500px-Bichon_Fris%C3%A9.jpg",
-        size,
-      ),
-    );
-
-    expect(url.searchParams.get("url")).toBe(
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Bichon_Fris%C3%A9.jpg",
+    expect(sizeThumbnailUrl(thumbnail, 251)).toBe(
+      "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Kelpie.jpg/330px-Kelpie.jpg",
     );
   });
 
-  it("handles full-size (non-thumbnail) Wikimedia URLs", () => {
-    const url = new URL(
-      toProxiedImageUrl(
-        "https://upload.wikimedia.org/wikipedia/commons/5/55/Beagle.jpg",
-        size,
-      ),
-    );
-
-    expect(url.searchParams.get("url")).toBe(
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Beagle.jpg",
-    );
+  it("caps the width at 500 pixels", () => {
+    expect(sizeThumbnailUrl(thumbnail, 2000)).toMatch(/\/500px-Kelpie\.jpg$/);
   });
 
-  it("returns other URLs unchanged", () => {
-    expect(toProxiedImageUrl("https://example.com/dog.png", size)).toBe(
-      "https://example.com/dog.png",
+  it("leaves full-size images unchanged apart from tracking parameters", () => {
+    expect(
+      sizeThumbnailUrl(
+        "https://upload.wikimedia.org/wikipedia/commons/a/ab/Small%C3%A9.png?utm_source=x",
+        250,
+      ),
+    ).toBe(
+      "https://upload.wikimedia.org/wikipedia/commons/a/ab/Small%C3%A9.png",
     );
+  });
+});
+
+describe("wikimediaImageSource", () => {
+  it("names the app in the User-Agent header", () => {
+    expect(wikimediaImageSource("https://example.org/dog.jpg")).toEqual({
+      uri: "https://example.org/dog.jpg",
+      headers: { "User-Agent": expect.stringMatching(/^Doggopedia\//) },
+    });
   });
 });
 

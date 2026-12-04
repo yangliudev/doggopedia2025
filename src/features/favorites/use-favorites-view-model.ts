@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { Alert } from "react-native";
 
 import { navigateToBreed } from "@/features/breed-detail/navigation";
+import { getBreedTraits } from "@/utils/breed-traits";
 
 import { useFavorites } from "./favorites-provider";
 
@@ -35,11 +36,21 @@ export function useFavoritesViewModel() {
     router.navigate("/");
   }, []);
 
+  const openCompare = useCallback(() => {
+    router.push("/compare");
+  }, []);
+
+  // Comparing needs at least two favorites with trait data.
+  const canCompare =
+    favorites.filter((breed) => getBreedTraits(breed)).length >= 2;
+
   return {
     favorites,
     isLoading: !isLoaded,
     openBreed: navigateToBreed,
     confirmRemove,
     browseBreeds,
+    canCompare,
+    openCompare,
   };
 }

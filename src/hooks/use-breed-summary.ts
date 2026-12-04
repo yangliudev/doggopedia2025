@@ -1,36 +1,37 @@
 import { useEffect, useState } from "react";
 
 import { fetchBreedSummary, type BreedSummary } from "@/services/wikipedia";
+import { getWikipediaTitle } from "@/utils/breed-info";
 
 export type BreedSummaryState =
   | { status: "loading"; data: null }
   | { status: "success"; data: BreedSummary }
   | { status: "error"; data: null };
 
-type Result = { title: string; state: BreedSummaryState };
+type Result = { breed: string; state: BreedSummaryState };
 
 const LOADING: BreedSummaryState = { status: "loading", data: null };
 
 /**
- * Loads a breed's Wikipedia summary. Results for a previous `title` are
- * ignored once the title changes or the component unmounts.
+ * Loads the Wikipedia summary for a breed. Results for a previous `breed` are
+ * ignored once the breed changes or the component unmounts.
  */
-export function useBreedSummary(title: string): BreedSummaryState {
+export function useBreedSummary(breed: string): BreedSummaryState {
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
     let isActive = true;
 
-    fetchBreedSummary(title).then(
+    fetchBreedSummary(getWikipediaTitle(breed)).then(
       (data) => {
         if (isActive) {
-          setResult({ title, state: { status: "success", data } });
+          setResult({ breed, state: { status: "success", data } });
         }
       },
       (error: unknown) => {
-        console.warn(`Failed to load Wikipedia summary for "${title}"`, error);
+        console.warn(`Failed to load Wikipedia summary for "${breed}"`, error);
         if (isActive) {
-          setResult({ title, state: { status: "error", data: null } });
+          setResult({ breed, state: { status: "error", data: null } });
         }
       },
     );
@@ -38,7 +39,7 @@ export function useBreedSummary(title: string): BreedSummaryState {
     return () => {
       isActive = false;
     };
-  }, [title]);
+  }, [breed]);
 
-  return result?.title === title ? result.state : LOADING;
+  return result?.breed === breed ? result.state : LOADING;
 }

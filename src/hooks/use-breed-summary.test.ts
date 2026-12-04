@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from "@testing-library/react-native";
+import { act, renderHook, waitFor } from "@testing-library/react-native";
 
 import { fetchBreedSummary, type BreedSummary } from "@/services/wikipedia";
 
@@ -28,25 +28,33 @@ describe("useBreedSummary", () => {
   });
 
   it("is loading first, then returns the summary", async () => {
-    mockFetchBreedSummary.mockResolvedValueOnce(summary("Beagle"));
+    const request = deferred<BreedSummary>();
+    mockFetchBreedSummary.mockReturnValueOnce(request.promise);
 
-    const { result } = renderHook(() => useBreedSummary("Beagle"));
+    const { result } = await renderHook(() => useBreedSummary("Beagle"));
     expect(result.current).toEqual({ status: "loading", data: null });
 
-    await waitFor(() =>
-      expect(result.current).toEqual({
-        status: "success",
-        data: summary("Beagle"),
-      }),
-    );
+    await act(async () => request.resolve(summary("Beagle")));
+    expect(result.current).toEqual({
+      status: "success",
+      data: summary("Beagle"),
+    });
     expect(mockFetchBreedSummary).toHaveBeenCalledWith("Beagle");
+  });
+
+  it("looks up breeds whose article has a different title", async () => {
+    mockFetchBreedSummary.mockResolvedValueOnce(summary("Boxer (dog breed)"));
+
+    await renderHook(() => useBreedSummary("Boxer"));
+
+    expect(mockFetchBreedSummary).toHaveBeenCalledWith("Boxer (dog breed)");
   });
 
   it("reports an error when the request fails", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     mockFetchBreedSummary.mockRejectedValueOnce(new Error("offline"));
 
-    const { result } = renderHook(() => useBreedSummary("Beagle"));
+    const { result } = await renderHook(() => useBreedSummary("Beagle"));
 
     await waitFor(() =>
       expect(result.current).toEqual({ status: "error", data: null }),
@@ -61,17 +69,16 @@ describe("useBreedSummary", () => {
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
 
-    const { result, rerender } = renderHook(
+    const { result, rerender } = await renderHook(
       ({ title }: { title: string }) => useBreedSummary(title),
       { initialProps: { title: "Beagle" } },
     );
 
-    rerender({ title: "Pug" });
-    first.resolve(summary("Beagle"));
-    await Promise.resolve();
+    await rerender({ title: "Pug" });
+    await act(async () => first.resolve(summary("Beagle")));
     expect(result.current.status).toBe("loading");
 
-    second.resolve(summary("Pug"));
-    await waitFor(() => expect(result.current.data).toEqual(summary("Pug")));
+    await act(async () => second.resolve(summary("Pug")));
+    expect(result.current.data).toEqual(summary("Pug"));
   });
 });
