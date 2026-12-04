@@ -2,7 +2,7 @@
   "expo": {
     "name": "doggopedia",
     "slug": "doggopedia",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "doggopedia",
@@ -20,7 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.doggopedia",
-      "versionCode": 12
+      "versionCode": 13
     },
     "web": {
       "output": "static",
