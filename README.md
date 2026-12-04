@@ -132,7 +132,8 @@ Notes:
 │   └── data/                   # Breed names, traits, photos, Wikipedia title overrides, extinct breeds
 ├── assets/images/              # App icons and splash image
 ├── plugins/                    # Expo config plugins (Android release signing)
-├── scripts/                    # Maintenance scripts (refreshing the breed photo index)
+├── scripts/                    # Maintenance scripts: version bumps, refreshing the breed photo index
+├── .claude/skills/             # Claude Code skills (play-release prepares a Google Play release)
 ├── docs/screenshots/           # Screenshots used in this README
 ├── app.json                    # Expo app configuration
 ├── jest.config.js              # Jest configuration (+ jest.setup.ts for global mocks)
@@ -227,12 +228,14 @@ Run `npm run validate` before pushing to catch the same problems locally.
 
    A relative `keystorePath` is resolved from the project root.
 
-3. **Bump the version** in `app.json`. `android.versionCode` must go up for every Play Store upload; `version` is the version name users see:
+3. **Bump the version** in `app.json`. `android.versionCode` must go up for every Play Store upload; `version` is the version name users see. The bump script raises both:
 
-   ```json
-   "version": "1.0.13",
-   "android": { "versionCode": 13 }
+   ```bash
+   node scripts/bump-version.js minor          # or patch, major, or an exact version like 1.2.0
+   node scripts/bump-version.js patch --version-code 20   # when Play already has a higher code
    ```
+
+   Add `--dry-run` to preview the change without writing it.
 
 4. **Generate `android/` and build the app bundle:**
 
@@ -243,6 +246,10 @@ Run `npm run validate` before pushing to catch the same problems locally.
    ```
 
    The signed bundle is written to `android/app/build/outputs/bundle/release/app-release.aab`. Upload it in the Google Play Console.
+
+   To check that the bundle is signed with your upload key, not the debug key, run `bash .claude/skills/play-release/scripts/verify-bundle.sh`.
+
+**With Claude Code**, run `/play-release` to do steps 3 and 4. It also checks the bundle's signature and drafts the Play Console "What's new" text.
 
 Release builds are shrunk with R8 (`android.enableMinifyInReleaseBuilds` in the generated `gradle.properties`). Test a release build on a device before uploading; R8 problems only show up at runtime.
 
