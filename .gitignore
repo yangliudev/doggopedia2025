@@ -36,10 +36,12 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
-app-example
+# test coverage
+coverage/
 
 # generated native folders
+# android/ is committed on purpose: it holds the custom release signing config
 /ios
-# /android
 
+# Android release signing secrets (see README)
 credentials.json
