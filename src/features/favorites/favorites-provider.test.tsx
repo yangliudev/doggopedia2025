@@ -10,7 +10,7 @@ function wrapper({ children }: PropsWithChildren) {
 }
 
 async function renderFavorites() {
-  const hook = renderHook(() => useFavorites(), { wrapper });
+  const hook = await renderHook(() => useFavorites(), { wrapper });
   await waitFor(() => expect(hook.result.current.isLoaded).toBe(true));
   return hook;
 }
@@ -97,10 +97,10 @@ describe("FavoritesProvider", () => {
     setItem.mockRestore();
   });
 
-  it("throws a helpful error outside the provider", () => {
+  it("throws a helpful error outside the provider", async () => {
     const error = jest.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(() => renderHook(() => useFavorites())).toThrow(
+    await expect(renderHook(() => useFavorites())).rejects.toThrow(
       "useFavorites must be used within a FavoritesProvider",
     );
     error.mockRestore();

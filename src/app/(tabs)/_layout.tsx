@@ -10,11 +10,19 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.tint,
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.divider,
+        },
         tabBarButton: HapticTab,
         headerShown: true,
         headerTitle: "Doggopedia",
-        headerStyle: { backgroundColor: colors.primary },
+        headerStyle: { backgroundColor: colors.header },
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontWeight: "700" },
+        headerShadowVisible: false,
       }}
     >
       <Tabs.Screen
@@ -22,16 +30,17 @@ export default function TabLayout() {
         options={{
           title: "Breeds",
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="pawprint.fill" color={color} />
+            <IconSymbol size={26} name="pawprint.fill" color={color} />
           ),
         }}
       />
       <Tabs.Screen
-        name="discover"
+        name="match"
         options={{
-          title: "Discover",
+          title: "Match",
+          headerTitle: "Find your match",
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="magnifyingglass" color={color} />
+            <IconSymbol size={26} name="sparkles" color={color} />
           ),
         }}
       />
@@ -39,8 +48,9 @@ export default function TabLayout() {
         name="favorites"
         options={{
           title: "Favorites",
+          headerTitle: "Favorites",
           tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="heart.fill" color={color} />
+            <IconSymbol size={26} name="heart.fill" color={color} />
           ),
         }}
       />

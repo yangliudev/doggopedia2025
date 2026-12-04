@@ -1,196 +1,101 @@
-import { Image } from "expo-image";
 import { memo } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, TouchableOpacity, View } from "react-native";
 
-import { Card } from "@/components/ui/card";
+import { BreedThumbnail } from "@/components/ui/breed-thumbnail";
 import { IconSymbol } from "@/components/ui/icon-symbol";
 import { ThemedText } from "@/components/ui/themed-text";
-import { useBreedSummary } from "@/hooks/use-breed-summary";
+import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
-import { toProxiedImageUrl } from "@/services/wikipedia";
+import { isExtinct } from "@/utils/breed-info";
+import { describeBreed, getBreedTraits } from "@/utils/breed-traits";
 
-const IMAGE_SIZE = { width: 300, height: 200 };
+const IMAGE_HEIGHT = 130;
 
 interface FavoriteCardProps {
   name: string;
+  /** Card width in points; the photo fills it. */
+  width: number;
   onPress: (name: string) => void;
   onRemove: (name: string) => void;
 }
 
+function subtitleFor(name: string): string | null {
+  const traits = getBreedTraits(name);
+  if (traits) return describeBreed(traits);
+  return isExtinct(name) ? "Extinct breed" : null;
+}
+
+/** A saved breed in the favorites grid: photo, name, size and group. */
 export const FavoriteCard = memo(function FavoriteCard({
   name,
+  width,
   onPress,
   onRemove,
 }: FavoriteCardProps) {
   const { colors } = useTheme();
-  const summary = useBreedSummary(name);
-  const isLoading = summary.status === "loading";
-  const thumbnailUrl = summary.data?.thumbnailUrl;
-  const description =
-    summary.data?.extract || "No description available for this breed.";
+  const subtitle = subtitleFor(name);
 
   return (
-    <TouchableOpacity
-      style={styles.item}
+    <Pressable
       onPress={() => onPress(name)}
-      activeOpacity={0.7}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.card,
+        {
+          width,
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+        pressed && styles.pressed,
+      ]}
     >
-      <Card style={styles.card}>
-        <View style={styles.imageContainer}>
-          {isLoading ? (
-            <View
-              style={[
-                styles.placeholder,
-                { backgroundColor: colors.placeholder },
-              ]}
-            >
-              <ActivityIndicator size="small" color={colors.tint} />
-            </View>
-          ) : thumbnailUrl ? (
-            <Image
-              source={{ uri: toProxiedImageUrl(thumbnailUrl, IMAGE_SIZE) }}
-              style={styles.image}
-              contentFit="cover"
-              transition={300}
-            />
-          ) : (
-            <View
-              style={[
-                styles.placeholder,
-                { backgroundColor: colors.placeholder },
-              ]}
-            >
-              <IconSymbol
-                name="pawprint.fill"
-                size={40}
-                color={colors.icon}
-                style={styles.placeholderIcon}
-              />
-            </View>
-          )}
+      <BreedThumbnail breed={name} width={width} height={IMAGE_HEIGHT} />
 
-          <TouchableOpacity
-            onPress={() => onRemove(name)}
-            style={styles.removeButton}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${name} from favorites`}
-            hitSlop={8}
-          >
-            <View
-              style={[
-                styles.removeButtonCircle,
-                { backgroundColor: colors.danger },
-              ]}
-            >
-              <IconSymbol name="xmark" size={16} color={colors.onTint} />
-            </View>
-          </TouchableOpacity>
-        </View>
+      <TouchableOpacity
+        onPress={() => onRemove(name)}
+        style={[styles.removeButton, { backgroundColor: colors.scrim }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${name} from favorites`}
+        hitSlop={8}
+      >
+        <IconSymbol name="xmark" size={16} color="#FFFFFF" />
+      </TouchableOpacity>
 
-        <View style={styles.content}>
-          <ThemedText type="subtitle" style={styles.title}>
-            {name}
+      <View style={styles.body}>
+        <ThemedText type="defaultSemiBold" numberOfLines={2}>
+          {name}
+        </ThemedText>
+        {subtitle ? (
+          <ThemedText type="small" tone="muted" numberOfLines={1}>
+            {subtitle}
           </ThemedText>
-
-          {isLoading ? (
-            <ActivityIndicator size="small" color={colors.tint} />
-          ) : (
-            <ThemedText style={styles.description} numberOfLines={3}>
-              {description}
-            </ThemedText>
-          )}
-
-          <View style={[styles.footer, { borderTopColor: colors.divider }]}>
-            <View style={styles.readMore}>
-              <ThemedText style={[styles.readMoreText, { color: colors.tint }]}>
-                Read More
-              </ThemedText>
-              <IconSymbol name="chevron.right" size={16} color={colors.tint} />
-            </View>
-          </View>
-        </View>
-      </Card>
-    </TouchableOpacity>
+        ) : null}
+      </View>
+    </Pressable>
   );
 });
 
 const styles = StyleSheet.create({
-  item: {
-    marginBottom: 16,
-  },
   card: {
-    padding: 0,
-    marginBottom: 0,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    elevation: 5,
   },
-  imageContainer: {
-    height: 180,
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-  },
-  placeholder: {
-    width: "100%",
-    height: "100%",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  placeholderIcon: {
-    opacity: 0.5,
+  pressed: {
+    opacity: 0.8,
   },
   removeButton: {
     position: "absolute",
-    top: 10,
-    right: 10,
-    zIndex: 10,
-  },
-  removeButtonCircle: {
+    top: Spacing.sm,
+    right: Spacing.sm,
     width: 28,
     height: 28,
     borderRadius: 14,
+    alignItems: "center",
     justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    elevation: 3,
   },
-  content: {
-    padding: 16,
-  },
-  title: {
-    fontSize: 20,
-    marginBottom: 8,
-  },
-  description: {
-    fontSize: 14,
-    lineHeight: 20,
-    opacity: 0.8,
-    marginBottom: 16,
-  },
-  footer: {
-    borderTopWidth: 1,
-    paddingTop: 12,
-    marginTop: 4,
-  },
-  readMore: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  readMoreText: {
-    fontSize: 14,
-    fontWeight: "600",
-    marginRight: 4,
+  body: {
+    padding: Spacing.md,
+    gap: 2,
   },
 });

@@ -1,10 +1,12 @@
 import {
   DarkTheme,
   DefaultTheme,
+  Stack,
   ThemeProvider,
-} from "@react-navigation/native";
-import { Stack } from "expo-router";
+  type Theme,
+} from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useMemo } from "react";
 
 import { FavoritesProvider } from "@/features/favorites/favorites-provider";
 import { useTheme } from "@/hooks/use-theme";
@@ -16,18 +18,42 @@ export const unstable_settings = {
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
 
+  // React Navigation's own theme, in the app's colours, so screen backgrounds,
+  // the tab bar and headers match the rest of the UI.
+  const navigationTheme = useMemo<Theme>(() => {
+    const base = scheme === "dark" ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: colors.accent,
+        background: colors.background,
+        card: colors.surface,
+        text: colors.text,
+        border: colors.divider,
+      },
+    };
+  }, [scheme, colors]);
+
+  const pushedScreenOptions = {
+    headerBackTitle: "Back",
+    headerStyle: { backgroundColor: colors.header },
+    headerTintColor: colors.text,
+    headerShadowVisible: false,
+  } as const;
+
   return (
     <FavoritesProvider>
-      <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>
+      <ThemeProvider value={navigationTheme}>
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
             name="breed/[name]"
-            options={{
-              title: "",
-              headerBackTitle: "Back",
-              headerStyle: { backgroundColor: colors.primary },
-            }}
+            options={{ ...pushedScreenOptions, title: "" }}
+          />
+          <Stack.Screen
+            name="compare"
+            options={{ ...pushedScreenOptions, title: "Compare breeds" }}
           />
         </Stack>
         <StatusBar style="auto" />

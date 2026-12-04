@@ -5,12 +5,12 @@ import { Alert } from "react-native";
 
 import { useFavorites } from "@/features/favorites/favorites-provider";
 import { useBreedSummary } from "@/hooks/use-breed-summary";
-import {
-  getWikipediaArticleUrl,
-  toProxiedImageUrl,
-} from "@/services/wikipedia";
+import { getWikipediaArticleUrl, sizeThumbnailUrl } from "@/services/wikipedia";
+import { getWikipediaTitle, isExtinct } from "@/utils/breed-info";
+import { getBreedTraits } from "@/utils/breed-traits";
 
-const IMAGE_SIZE = { width: 500, height: 400 };
+/** Width of the breed page photo, in pixels. */
+const IMAGE_WIDTH = 500;
 
 export const NO_INFORMATION_MESSAGE =
   "No information available for this dog breed.";
@@ -27,10 +27,15 @@ export function useBreedDetailViewModel(name: string) {
       : summary.status === "error"
         ? LOAD_ERROR_MESSAGE
         : "";
+  // Wikipedia separates the intro's paragraphs with line breaks.
+  const paragraphs = description
+    .split(/\n+/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
 
   const thumbnailUrl = summary.data?.thumbnailUrl;
   const imageUrl = thumbnailUrl
-    ? toProxiedImageUrl(thumbnailUrl, IMAGE_SIZE)
+    ? sizeThumbnailUrl(thumbnailUrl, IMAGE_WIDTH)
     : null;
 
   const onToggleFavorite = useCallback(async () => {
@@ -47,13 +52,17 @@ export function useBreedDetailViewModel(name: string) {
     }
   }, [name, toggleFavorite]);
 
+  // The article title Wikipedia resolved, which can differ from the breed name.
+  const articleTitle = summary.data?.title ?? getWikipediaTitle(name);
   const openWikipedia = useCallback(() => {
-    WebBrowser.openBrowserAsync(getWikipediaArticleUrl(name));
-  }, [name]);
+    WebBrowser.openBrowserAsync(getWikipediaArticleUrl(articleTitle));
+  }, [articleTitle]);
 
   return {
     isLoading: summary.status === "loading",
-    description,
+    isExtinct: isExtinct(name),
+    traits: getBreedTraits(name),
+    paragraphs,
     imageUrl,
     isFavorite: isFavorite(name),
     toggleFavorite: onToggleFavorite,

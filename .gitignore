@@ -39,9 +39,11 @@ yarn-error.*
 # test coverage
 coverage/
 
-# generated native folders
-# android/ is committed on purpose: it holds the custom release signing config
+# generated native folders (`npx expo prebuild`); release signing comes from
+# plugins/with-release-signing.js
+/android
 /ios
 
 # Android release signing secrets (see README)
 credentials.json
+/keystores

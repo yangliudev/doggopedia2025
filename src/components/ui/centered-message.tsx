@@ -3,6 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { IconSymbol, type IconSymbolName } from "@/components/ui/icon-symbol";
 import { ThemedText } from "@/components/ui/themed-text";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
 export interface CenteredMessageProps {
@@ -19,7 +20,7 @@ export interface CenteredMessageProps {
 export function CenteredMessage({
   loading = false,
   icon,
-  iconSize = 50,
+  iconSize = 48,
   title,
   message,
   children,
@@ -28,18 +29,33 @@ export function CenteredMessage({
 
   return (
     <View style={styles.container}>
-      {loading ? <ActivityIndicator size="large" color={colors.tint} /> : null}
-      {icon ? (
-        <IconSymbol
-          name={icon}
-          size={iconSize}
-          color={colors.icon}
-          style={styles.icon}
-        />
+      {loading ? (
+        <ActivityIndicator size="large" color={colors.accent} />
       ) : null}
-      {title ? <ThemedText type="subtitle">{title}</ThemedText> : null}
+      {icon ? (
+        <View
+          style={[
+            styles.iconCircle,
+            {
+              width: iconSize * 2,
+              height: iconSize * 2,
+              borderRadius: iconSize,
+              backgroundColor: colors.accentSoft,
+            },
+          ]}
+        >
+          <IconSymbol name={icon} size={iconSize} color={colors.accent} />
+        </View>
+      ) : null}
+      {title ? (
+        <ThemedText type="subtitle" style={styles.title}>
+          {title}
+        </ThemedText>
+      ) : null}
       {message ? (
-        <ThemedText style={styles.message}>{message}</ThemedText>
+        <ThemedText tone="muted" style={styles.message}>
+          {message}
+        </ThemedText>
       ) : null}
       {children}
     </View>
@@ -51,16 +67,19 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: Spacing.xl,
   },
-  icon: {
-    marginBottom: 16,
-    opacity: 0.6,
+  iconCircle: {
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.lg,
+  },
+  title: {
+    textAlign: "center",
   },
   message: {
-    marginTop: 12,
+    marginTop: Spacing.sm,
     textAlign: "center",
-    opacity: 0.7,
-    maxWidth: "80%",
+    maxWidth: 320,
   },
 });

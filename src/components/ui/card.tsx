@@ -1,22 +1,17 @@
 import { StyleSheet, View, type ViewProps } from "react-native";
 
+import { Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
-export type CardProps = ViewProps & {
-  /** Draws a coloured accent bar on the card's left edge. */
-  accentColor?: string;
-};
-
-/** Rounded, elevated surface used for content blocks. */
-export function Card({ style, accentColor, ...rest }: CardProps) {
+/** Rounded surface with a hairline border, used for content blocks. */
+export function Card({ style, ...rest }: ViewProps) {
   const { colors } = useTheme();
 
   return (
     <View
       style={[
         styles.card,
-        { backgroundColor: colors.cardBackground },
-        accentColor ? [styles.accent, { borderLeftColor: accentColor }] : null,
+        { backgroundColor: colors.surface, borderColor: colors.border },
         style,
       ]}
       {...rest}
@@ -26,16 +21,9 @@ export function Card({ style, accentColor, ...rest }: CardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  accent: {
-    borderLeftWidth: 5,
+    borderRadius: Radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: Spacing.lg,
+    marginBottom: Spacing.xl,
   },
 });

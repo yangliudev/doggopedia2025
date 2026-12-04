@@ -39,31 +39,62 @@ describe("FavoritesScreen", () => {
   });
 
   it("shows an empty state that links back to the breed list", async () => {
-    renderScreen();
+    await renderScreen();
 
     expect(await screen.findByText("No favorites yet")).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByText("Explore Dog Breeds"));
+    await fireEvent.press(screen.getByText("Explore Dog Breeds"));
     expect(router.navigate).toHaveBeenCalledWith("/");
   });
 
-  it("lists saved favorites with their Wikipedia intro", async () => {
+  it("lists saved favorites with their size and group", async () => {
+    await AsyncStorage.setItem(
+      FAVORITES_STORAGE_KEY,
+      JSON.stringify(["Beagle", "Pug", "Turnspit dog"]),
+    );
+
+    await renderScreen();
+
+    expect(await screen.findByText("3 breeds saved")).toBeOnTheScreen();
+    expect(screen.getByText("Small · Hound")).toBeOnTheScreen();
+    expect(screen.getByText("Small · Toy")).toBeOnTheScreen();
+    expect(screen.getByText("Extinct breed")).toBeOnTheScreen();
+    // Photos come from the bundled image list, not the Wikipedia API.
+    expect(mockFetchBreedSummary).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText("Beagle"));
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/breed/[name]",
+      params: { name: "Beagle" },
+    });
+  });
+
+  it("offers to compare two or more favorites with trait data", async () => {
     await AsyncStorage.setItem(
       FAVORITES_STORAGE_KEY,
       JSON.stringify(["Beagle", "Pug"]),
     );
 
-    renderScreen();
+    await renderScreen();
+    await fireEvent.press(
+      await screen.findByRole("button", { name: "Compare" }),
+    );
+
+    expect(router.push).toHaveBeenCalledWith("/compare");
+  });
+
+  it("doesn't offer to compare when fewer than two favorites have trait data", async () => {
+    await AsyncStorage.setItem(
+      FAVORITES_STORAGE_KEY,
+      JSON.stringify(["Beagle", "Africanis"]),
+    );
+
+    await renderScreen();
 
     expect(await screen.findByText("2 breeds saved")).toBeOnTheScreen();
-    expect(await screen.findByText("Beagle intro")).toBeOnTheScreen();
-    expect(await screen.findByText("Pug intro")).toBeOnTheScreen();
-
-    fireEvent.press(screen.getByText("Beagle"));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: "/breed/[name]",
-      params: { name: "Beagle" },
-    });
+    expect(
+      screen.queryByRole("button", { name: "Compare" }),
+    ).not.toBeOnTheScreen();
   });
 
   it("removes a favorite after confirmation", async () => {
@@ -73,8 +104,8 @@ describe("FavoritesScreen", () => {
       JSON.stringify(["Beagle", "Pug"]),
     );
 
-    renderScreen();
-    fireEvent.press(
+    await renderScreen();
+    await fireEvent.press(
       await screen.findByLabelText("Remove Beagle from favorites"),
     );
 
